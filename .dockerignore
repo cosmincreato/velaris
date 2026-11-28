@@ -17,6 +17,9 @@
 !space/**
 !lab/
 !lab/**
+!optimizer/
+!optimizer/**
+!requirements.p3.txt
 !data/
 !data/topology_demo.json
 !data/topology_demo.p1.json

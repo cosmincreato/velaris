@@ -158,6 +158,10 @@ def create_app(
                 qkd = build_qkd_services(resources)
                 application.state.qkd_manager = qkd.manager
                 services = qkd.attach(services)
+            if integrations is None:  # callers passing their own integrations keep full control
+                from orchestration.adapters.optimizer import attach_optimizer
+
+                services = attach_optimizer(services)
             application.state.workflow = Workflow(StateStore(path), services)
             yield
 

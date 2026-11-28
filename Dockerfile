@@ -33,12 +33,13 @@ FROM p1-base AS p1-lab
 USER root
 ENV OQS_INSTALL_PATH=/opt/liboqs LD_LIBRARY_PATH=/opt/liboqs/lib PYTHONPATH=/app/backend:/app
 COPY --from=liboqs-build /opt/liboqs /opt/liboqs
-COPY requirements.txt requirements.integration.txt ./
+COPY requirements.txt requirements.p3.txt requirements.integration.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.integration.txt
 COPY backend/app/ backend/app/
 COPY graph/ graph/
 COPY space/ space/
 COPY lab/ lab/
+COPY optimizer/ optimizer/
 COPY data/galileo/ data/galileo/
 USER 10001:10001
 
