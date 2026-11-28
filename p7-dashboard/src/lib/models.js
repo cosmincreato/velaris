@@ -108,13 +108,6 @@ function octahedron(r, color, opts) {
   return tris.map((t) => ({ pts: t.map((i) => v[i]), color, ...opts }))
 }
 
-function rotatePartY(part, a) {
-  const c = Math.cos(a)
-  const s = Math.sin(a)
-  const map = (p) => ({ x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c })
-  return { ...part, pts: part.pts.map(map) }
-}
-
 // ---- device models --------------------------------------------------------
 // Local units are roughly in [-1, 1]; the scene multiplies by a per-type scale.
 
@@ -275,11 +268,16 @@ export function collectFaces(model, worldPos, scale, spinAngle, view) {
     y: worldPos.y + p.y * scale,
     z: worldPos.z + p.z * scale,
   })
+  const spin = (p) => {
+    if (!spinAngle) return p
+    const c = Math.cos(spinAngle)
+    const s = Math.sin(spinAngle)
+    return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c }
+  }
   const transform = (part) => {
-    const spun = spinAngle ? rotatePartY(part, spinAngle) : part
-    const worldPts = spun.pts.map(place)
+    const worldPts = part.pts.map((p) => place(spin(p)))
     const viewPts = worldPts.map((p) => rotate(p, view.yaw, view.pitch))
-    return { part: spun, viewPts }
+    return { viewPts }
   }
   model.faces.forEach((face) => {
     const { viewPts } = transform(face)
@@ -287,8 +285,8 @@ export function collectFaces(model, worldPos, scale, spinAngle, view) {
     out.push({ type: 'face', face, viewPts, z: avgZ })
   })
   model.lines.forEach((line) => {
-    const a = rotate(place(line.a), view.yaw, view.pitch)
-    const b = rotate(place(line.b), view.yaw, view.pitch)
+    const a = rotate(place(spin(line.a)), view.yaw, view.pitch)
+    const b = rotate(place(spin(line.b)), view.yaw, view.pitch)
     out.push({ type: 'line', line, viewPts: [a, b], z: (a.z + b.z) / 2 })
   })
   return out
