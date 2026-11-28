@@ -44,6 +44,10 @@ export const api = {
   run: (runId) => request('GET', `/api/runs/${encodeURIComponent(runId)}`),
   risks: () => request('GET', '/api/topology/risks'),
   keyStatus: () => request('GET', '/api/keys/status'),
+  // P5 QKD detail routes (read-only; never return key bytes). QKD is emulated.
+  qkdStatus: () => request('GET', '/api/keys/qkd/status'),
+  qkdMetrics: (history = 50) => request('GET', `/api/keys/qkd/metrics?history=${history}`),
+  qkdAudit: (limit = 100) => request('GET', `/api/keys/qkd/audit?limit=${limit}`),
   scan: (run) => request('POST', '/api/security/scan', ref(run)),
   protect: (run) => request('POST', '/api/security/protect', ref(run)),
   retest: (run) => request('POST', '/api/security/retest', ref(run)),

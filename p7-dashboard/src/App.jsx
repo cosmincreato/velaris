@@ -3,6 +3,7 @@ import { DeviceInspector } from './components/DeviceInspector'
 import { SessionNote, TopBar } from './components/TopBar'
 import { SpaceMap } from './components/SpaceMap'
 import { TransmissionTimeline } from './components/TransmissionTimeline'
+import { QkdPanel } from './components/QkdPanel'
 import { links as staticLinks, nodes as staticNodes, payloadPath as staticPath } from './data/topology'
 import { api, ApiError, NEXT_STEP } from './lib/api'
 import { buildScene, keyLabel, pickPayloadPath } from './lib/topologyLayout'
@@ -47,6 +48,8 @@ function App() {
   const [busyStep, setBusyStep] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [packet, setPacket] = useState(null)
+  const [qkd, setQkd] = useState({ metrics: null, status: null, audit: null })
+  const [qkdAvailable, setQkdAvailable] = useState(false)
   const [log, setLog] = useState([{ time: clock(), tag: 'System', text: 'Connecting to backend…', tone: 'muted' }])
   const [notice, setNotice] = useState('')
   const animationRef = useRef(null)
@@ -109,6 +112,22 @@ function App() {
     return state
   }, [appendLog])
 
+  // Pull P5's read-only QKD telemetry. 404 (QKD disabled) or offline => honest empty panel, no fake numbers.
+  const refreshQkd = useCallback(async () => {
+    const [m, s, a] = await Promise.allSettled([api.qkdMetrics(50), api.qkdStatus(), api.qkdAudit(100)])
+    const metrics = m.status === 'fulfilled' ? m.value : null
+    const status = s.status === 'fulfilled' ? s.value : null
+    const audit = a.status === 'fulfilled' ? a.value : null
+    if (metrics || status) {
+      setQkd({ metrics, status, audit })
+      setQkdAvailable(true)
+    } else {
+      setQkdAvailable(false)
+      const offline = [m, s, a].some((r) => r.status === 'rejected' && r.reason instanceof ApiError && r.reason.code === 'offline')
+      if (offline) setConnection('offline')
+    }
+  }, [])
+
   const connect = useCallback(async () => {
     setConnection('connecting')
     try {
@@ -142,10 +161,11 @@ function App() {
         (keys) => appendLog('Keys', keys.providers.map((p) => `${p.id}:${p.status}`).join(' · ') || 'No providers', 'amber'),
         (error) => appendLog('Keys', `Key status: ${error.message}`, 'muted'),
       )
+      refreshQkd()
     } catch (error) {
       reportError('Connect', error)
     }
-  }, [appendLog, reportError, startNewRun])
+  }, [appendLog, reportError, startNewRun, refreshQkd])
 
   useEffect(() => {
     connect()
@@ -217,6 +237,7 @@ function App() {
         appendLog('Report', `${report.restorations.length} restorations · ${report.results.length} results · ${report.evidence_refs.length} evidence refs`, 'cyan')
       }
       const state = await refreshRun(run, extra)
+      refreshQkd()
       showNotice(`${label} complete · stage ${state.stage}`)
     } catch (error) {
       reportError(label, error)
@@ -245,6 +266,7 @@ function App() {
     try {
       const { providers } = await api.keyStatus()
       appendLog('Keys', providers.map((p) => `${p.id}:${p.status}`).join(' · ') || 'No providers', 'amber')
+      refreshQkd()
     } catch (error) {
       reportError('Key status', error)
     }
@@ -323,6 +345,8 @@ function App() {
 
         {selectedNode && <DeviceInspector node={selectedNode} log={log} plan={plan} />}
       </main>
+
+      <QkdPanel metrics={qkd.metrics} status={qkd.status} audit={qkd.audit} online={online} qkdAvailable={qkdAvailable} />
 
       <TransmissionTimeline stages={STAGES} stage={run?.stage} status={run?.status} online={online} />
 

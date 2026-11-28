@@ -405,6 +405,87 @@ button:disabled {
     align-self: stretch;
     background: linear-gradient(180deg, transparent, rgba(140, 160, 220, 0.25), transparent);
   }
+
+  /* QKD telemetry panel. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border: 1px solid #262c4c;
+    background: rgba(17, 21, 43, 0.6);
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8a96b8;
+    white-space: nowrap;
+  }
+  .chip--emulated {
+    color: #ffce96;
+    border-color: rgba(255, 177, 92, 0.4);
+    background: rgba(255, 177, 92, 0.08);
+  }
+  .chip--ok {
+    color: #a6f0c6;
+    border-color: rgba(127, 224, 166, 0.45);
+    background: rgba(127, 224, 166, 0.08);
+  }
+  .chip--bad {
+    color: #ffb0a6;
+    border-color: rgba(255, 122, 107, 0.5);
+    background: rgba(255, 122, 107, 0.1);
+  }
+
+  .qkd-tile {
+    position: relative;
+    padding: 12px 14px;
+    border: 1px solid #1d2340;
+    background: linear-gradient(180deg, rgba(27, 33, 62, 0.35), rgba(11, 14, 30, 0.6));
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+  }
+  .qkd-tile__label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #565f80;
+  }
+  .qkd-tile__value {
+    margin-top: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 17px;
+    line-height: 1.1;
+    color: #e8ecfb;
+  }
+
+  .qkd-tabs {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .qkd-tab {
+    padding: 5px 11px;
+    border: 1px solid #262c4c;
+    background: rgba(17, 21, 43, 0.6);
+    color: #8a96b8;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+    cursor: pointer;
+    transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+  .qkd-tab:hover {
+    color: #e8ecfb;
+    border-color: #3a4166;
+  }
+  .qkd-tab--active {
+    color: #c7fff2;
+    border-color: rgba(79, 227, 199, 0.6);
+    background: rgba(79, 227, 199, 0.12);
+  }
 }
 
 @media (max-width: 639px) {

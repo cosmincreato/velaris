@@ -14,6 +14,7 @@
     "postcss": "latest",
     "react": "latest",
     "react-dom": "latest",
+    "recharts": "^2.15.0",
     "tailwindcss": "^3.4.17",
     "vite": "latest"
   },
