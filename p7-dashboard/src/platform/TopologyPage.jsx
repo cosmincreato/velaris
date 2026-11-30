@@ -263,6 +263,8 @@ export function TopologyPage({ platform, navigate, euSpace }) {
   const deviceId = device?.id || null
   const selectedLink = selection?.from && selection?.to ? segmentKey(selection.from, selection.to) : null
   const routeSegmentKeys = route ? evidence.routes.get(route.id)?.segmentKeys : null
+  // A job on the selected connection (assessment, protection, recovery validation) animates on the Globe.
+  const testRunning = Boolean(route && activeJob && (!activeJob.connectionId || activeJob.connectionId === route.id))
   const linkTones = useMemo(() => new Map([...evidence.segments].map(([key, segment]) => [
     key,
     { ...linkAppearance(segment), related: Boolean(routeSegmentKeys?.includes(key)) },
@@ -424,7 +426,7 @@ export function TopologyPage({ platform, navigate, euSpace }) {
             ) : globe ? (
               <>
                 <div className="relative h-[clamp(340px,55vh,600px)] overflow-hidden rounded-xl">
-                  <SpaceMap nodes={globe.nodes} links={globe.links} path={session.path} linkTones={linkTones}
+                  <SpaceMap nodes={globe.nodes} links={globe.links} path={testRunning ? routePath(route) : session.path} travel={testRunning} linkTones={linkTones}
                     overlays={globeOverlays}
                     selectedId={deviceId} selectedLink={selectedLink || routeSegmentKeys?.[0]} nodeDetails={nodeDetails}
                     selectedProgramme={programme?.id || null} onSelectProgramme={selectProgramme}
