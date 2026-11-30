@@ -17,6 +17,8 @@ const NORTH = new THREE.Vector3(0, 1, 0)
 const DEFAULT_DIRECTION = latLonToVector3(31, 11, 1, new THREE.Vector3())
 const asText = (value) => typeof value === 'string' && value ? value.replaceAll('_', ' ') : null
 
+const TRAVEL_HOPS_PER_SECOND = 2.4
+
 export function createGlobe(surface, labelLayer) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' })
   renderer.setClearColor('#080d17')
@@ -57,6 +59,12 @@ export function createGlobe(surface, labelLayer) {
   const packet = new THREE.Mesh(
     new THREE.SphereGeometry(0.019, 12, 8), new THREE.MeshBasicMaterial({ color: '#b6dbff' }),
   )
+  // Soft halo so a travelling test packet stays visible against the Earth texture.
+  const packetHalo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.042, 16, 12),
+    new THREE.MeshBasicMaterial({ color: '#ff8a5c', transparent: true, opacity: 0.35, depthWrite: false }),
+  )
+  packet.add(packetHalo)
   packet.visible = false
   scene.add(packet)
   const rings = new THREE.Group()
@@ -336,14 +344,22 @@ export function createGlobe(surface, labelLayer) {
       index += 1
       ring.position.copy(record.position)
       ring.quaternion.copy(camera.quaternion)
-      ring.scale.setScalar(record.kind === 'satellite' ? 1.8 : 0.77)
+      ring.userData.baseScale = record.kind === 'satellite' ? 1.8 : 0.77
+      ring.scale.setScalar(ring.userData.baseScale)
       ring.visible = true
     }
     for (; index < rings.children.length; index += 1) rings.children[index].visible = false
   }
 
-  function updatePacket() {
-    const replay = options.packet
+  // options.travel: while a test runs on the selected connection, loop the packet along `path`
+  // (satellite -> gateway -> terminal -> client). options.packet keeps its explicit replay behaviour.
+  function updatePacket(now) {
+    let replay = options.packet
+    if (!replay && options.travel && path.length > 1) {
+      const hops = path.length - 1
+      const position = (now / 1000) * TRAVEL_HOPS_PER_SECOND % hops
+      replay = { edge: Math.floor(position), progress: position - Math.floor(position) }
+    }
     const a = replay && path[replay.edge]
     const b = replay && path[replay.edge + 1]
     const forward = a && b && edges.get(segmentKey(a, b))
@@ -387,12 +403,16 @@ export function createGlobe(surface, labelLayer) {
       updateRings()
       labelsDirty = false
     }
-    updatePacket()
+    updatePacket(now)
+    if (options.travel && !reducedMotion.matches) {
+      const pulse = 1 + Math.sin(now / 180) * 0.22
+      for (const ring of rings.children) if (ring.visible) ring.scale.setScalar(ring.userData.baseScale * pulse)
+    }
     const drift = reducedMotion.matches ? 0 : -now * 0.00010
     for (const material of animated) material.dashOffset = drift
     if (outline) outlineMaterial.dashOffset = edges.get(options.selectedLink)?.line.material.dashOffset || 0
     renderer.render(scene, camera)
-    if (moved || cameraMotion || (animated.length && !reducedMotion.matches)) requestDraw()
+    if (moved || cameraMotion || ((animated.length || options.travel) && !reducedMotion.matches)) requestDraw()
   }
 
   function updateHover(item) {
@@ -529,6 +549,8 @@ export function createGlobe(surface, labelLayer) {
       outlineMaterial.dispose()
       packet.geometry.dispose()
       packet.material.dispose()
+      packetHalo.geometry.dispose()
+      packetHalo.material.dispose()
       ringGeometry.dispose()
       ringMaterial.dispose()
       renderer.dispose()
